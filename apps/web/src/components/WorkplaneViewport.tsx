@@ -1,5 +1,5 @@
 "use client";
-import { useViewBarHidden } from "@/lib/viewBarHidden";
+import { useViewBarHidden, VIEW_BAR_COMMAND_EVENT } from "@/lib/viewBarHidden";
 import { pressedKey } from "@/lib/keyPressed";
 import { polygonCornerDragPatch } from "@/lib/roundedPolygonGeometry";
 import { holdsShapeLock } from "@/lib/shapeLock";
@@ -4706,6 +4706,18 @@ export function WorkplaneViewport({
     return () => window.removeEventListener("layerling:look-onto-workplane", look);
   }, [lookOntoWorkplane]);
 
+  // The view bar's buttons without a key of their own, run from the command search (Antigravity round 39, point 29), so
+  // one taken out of the bar is still at hand. The actions are filled in further down, where they are made.
+  const viewBarActionsRef = useRef<Partial<Record<string, () => void>>>({});
+  useEffect(() => {
+    const run = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+      if (typeof id === "string") viewBarActionsRef.current[id]?.();
+    };
+    window.addEventListener(VIEW_BAR_COMMAND_EVENT, run);
+    return () => window.removeEventListener(VIEW_BAR_COMMAND_EVENT, run);
+  }, []);
+
   // The command "Hide workplane" of the command search and of keys of one's own (Discussion #2545): the same switch as the eye over the grid.
   useEffect(() => {
     const toggle = () => setWorkplaneLayerHidden((current) => !current);
@@ -6544,17 +6556,28 @@ export function WorkplaneViewport({
   const finishTransformRef = useRef(finishTransform);
   finishTransformRef.current = finishTransform;
 
+  // The body's own side a mark on the plate stands for (#419): on a body turned on its side or laid flat, the width
+  // on screen can be its own depth or height. The same mapping as the size patch below.
+  const ownAxisForMark = useCallback((shape: WorkplaneShape, markAxis: "width" | "depth" | "height"): "width" | "depth" | "height" => {
+    const sizeFrame = selectionFrameForShapes([shape], [shape.id]);
+    const markFrame = selectionFrameForShapes([shape], [shape.id], placementWorkplaneRef.current);
+    return (markFrame && sizeFrame ? ownSideForMark(markFrame, sizeFrame, markAxis)?.axis : null) ?? markAxis;
+  }, []);
+
   // The calculation a box was last set from (#180), while it still gives the body's size; the
   // box then opens on the formula instead of the number, as the Properties field does.
   const formulaForDimensionMark = useCallback((mark: DimensionMark): string | undefined => {
     if (mark.axis !== "width" && mark.axis !== "depth" && mark.axis !== "height") return undefined;
     const shape = shapesRef.current.find((entry) => entry.id === selectedIdsRef.current[0]);
-    const formula = shape?.formulas?.[DIMENSION_FORMULA_FIELDS[mark.axis]];
-    if (!shape || !formula) return undefined;
+    if (!shape) return undefined;
+    // The field the mark sets on a body turned on its side or laid flat is one of its own sides, as the size is.
+    const axis = ownAxisForMark(shape, mark.axis);
+    const formula = shape.formulas?.[DIMENSION_FORMULA_FIELDS[axis]];
+    if (!formula) return undefined;
     const frame = selectionFrameForShapes([shape], [shape.id]);
-    const extent = mark.axis === "width" ? frame?.width ?? shapeWidth(shape) : mark.axis === "depth" ? frame?.depth ?? shapeDepth(shape) : frame?.height ?? shape.height;
+    const extent = axis === "width" ? frame?.width ?? shapeWidth(shape) : axis === "depth" ? frame?.depth ?? shapeDepth(shape) : frame?.height ?? shape.height;
     return formulaMatchesMillimeters(formula, extent, parseMeasureMm) ? formula : undefined;
-  }, []);
+  }, [ownAxisForMark]);
 
   // Whether the framing square counts this size to the middle of the body: typing it then grows the body to both sides.
   const rulerCountsToMiddle = useCallback((axis: string) => {
@@ -6571,6 +6594,13 @@ export function WorkplaneViewport({
     return formulaMatchesMillimeters(formula, elevation, parseMeasureMm) ? formula : undefined;
   }, []);
 
+  // The selection's height above the plate as the lift arrow measures it, unrounded; null with nothing selected.
+  const currentLiftElevation = useCallback((): number | null => {
+    const activeWorkplane = placementWorkplaneRef.current;
+    const frame = selectionFrameForShapes(shapesRef.current, selectedIdsRef.current, activeWorkplane);
+    return frame ? liftGeometryForFrame(frame, activeWorkplane).elevation : null;
+  }, []);
+
   const beginDimensionEdit = useCallback((mark: DimensionMark) => {
     const id = selectedIdsRef.current[0];
     const isCornerRulerMidpoint = rulerCountsToMiddle(mark.axis);
@@ -6580,10 +6610,12 @@ export function WorkplaneViewport({
       lastResizeAnchorRef.current = null;
     }
     setPinnedMeasureKey(mark.handleKey);
-    // The height above the plate, shown with the other sizes (#979), keeps its calculation as the arrow's box does.
-    const formula = mark.axis === "elevation" ? elevationFormulaFor(parseMeasureMm(mark.label)) : formulaForDimensionMark(mark);
-    setEditingDimension({ key: mark.key, axis: mark.axis, x: mark.labelX, y: mark.labelY, value: formula ?? mark.label });
-  }, [elevationFormulaFor, formulaForDimensionMark, rememberResizeAnchor]);
+    // The height above the plate, shown with the other sizes (#979), keeps its calculation as the arrow's box does. It is
+    // matched against the body's real height, not the label, which is rounded (to 1/64 in in inches).
+    const formula = mark.axis === "elevation" ? elevationFormulaFor(currentLiftElevation() ?? parseMeasureMm(mark.label)) : formulaForDimensionMark(mark);
+    const value = formula ?? mark.label;
+    setEditingDimension({ key: mark.key, axis: mark.axis, x: mark.labelX, y: mark.labelY, value, original: value });
+  }, [currentLiftElevation, elevationFormulaFor, formulaForDimensionMark, rememberResizeAnchor]);
 
   const beginLiftEdit = useCallback((handleKey: string, x: number, y: number) => {
     if (suppressNextLiftEditRef.current) {
@@ -6604,12 +6636,14 @@ export function WorkplaneViewport({
     setPinnedMeasureKey(elevationMark?.handleKey ?? handleKey);
     setActiveRotationWheel(false);
     setRotationReadout(null);
+    const value = elevationFormulaFor(elevation) ?? formatMeasure(elevation, workspaceRef.current.accuracy);
     setEditingDimension({
       key: "elevation",
       axis: "elevation",
       x: clamp(editX, 44, Math.max(44, (transformOverlayRef.current?.width ?? 900) - 44)),
       y: clamp(editY, 34, Math.max(34, (transformOverlayRef.current?.height ?? 600) - 34)),
-      value: elevationFormulaFor(elevation) ?? formatMeasure(elevation, workspaceRef.current.accuracy),
+      value,
+      original: value,
     });
   }, [elevationFormulaFor]);
 
@@ -6726,12 +6760,13 @@ export function WorkplaneViewport({
     const patch = pulleySizedPatch(shape, sized);
     // The calculation rides along with the size it set, in the same change (#180); a plain number clears it.
     const formula = formulaToRemember(text);
-    return shape.formulas || formula ? { ...patch, formulas: withFieldFormula(shape.formulas, DIMENSION_FORMULA_FIELDS[axis], formula) } : patch;
-  }, [dimensionSizePatchFor]);
+    // On the body's own side the size went to (#419), so the Properties field and the box find it again.
+    return shape.formulas || formula ? { ...patch, formulas: withFieldFormula(shape.formulas, DIMENSION_FORMULA_FIELDS[ownAxisForMark(shape, axis)], formula) } : patch;
+  }, [dimensionSizePatchFor, ownAxisForMark]);
 
   // Width, depth or height typed for several bodies at once (#259). The box shows the size of the
   // whole selection, so the number sets that: every body is scaled with it, as when it is dragged.
-  const applyTypedSelectionSize = useCallback((typed: { axis: "width" | "depth" | "height"; text: string }[], keepProportions = false) => {
+  const applyTypedSelectionSize = useCallback((typed: { axis: "width" | "depth" | "height"; text: string; mm?: number }[], keepProportions = false) => {
     const ids = selectedIdsRef.current;
     const frame = selectionFrameForShapes(shapesRef.current, ids, placementWorkplaneRef.current);
     if (ids.length < 2 || !frame) return;
@@ -6740,7 +6775,8 @@ export function WorkplaneViewport({
     const singleValue = single ? resolveMeasureMm(single.text, single.axis === "width" ? frame.width : single.axis === "depth" ? frame.depth : frame.height) : NaN;
     const factor = single ? singleValue / (single.axis === "width" ? frame.width : single.axis === "depth" ? frame.depth : frame.height) : NaN;
     const edits = single && Number.isFinite(factor) && factor > 0
-      ? (["width", "depth", "height"] as const).map((axis) => ({ axis, text: String((axis === "width" ? frame.width : axis === "depth" ? frame.depth : frame.height) * factor) }))
+      // In millimetres already: as text they were read again in the workspace unit (2 in became 50.8 in).
+      ? (["width", "depth", "height"] as const).map((axis) => ({ axis, text: "", mm: (axis === "width" ? frame.width : axis === "depth" ? frame.depth : frame.height) * factor }))
       : typed;
     const items: TransformDragItem[] = frame.ids
       .map((id) => shapesRef.current.find((entry) => entry.id === id))
@@ -6755,7 +6791,7 @@ export function WorkplaneViewport({
     let height: number | undefined;
     edits.forEach((entry) => {
       const extent = entry.axis === "width" ? frame.width : entry.axis === "depth" ? frame.depth : frame.height;
-      const value = resolveMeasureMm(entry.text, extent);
+      const value = entry.mm ?? resolveMeasureMm(entry.text, extent);
       if (!(Number.isFinite(value) && value > 0)) return;
       if (entry.axis === "height") {
         const maxHeight = Math.max(...items.map((item) => typedDimensionLimit(workspace, item.startShape.kind, frame.height)));
@@ -6795,6 +6831,13 @@ export function WorkplaneViewport({
     const shape = shapesRef.current.find((entry) => entry.id === id);
     if (!edit || !shape) {
       setEditingDimension(null);
+      return;
+    }
+    // Left as it opened (Tab on, or a click beside it): the label is rounded, to 1/64 in in inches, so reading it
+    // back would change the size or the height a little and drop its calculation. Nothing changes, as in the corner boxes.
+    if (edit.value.trim() === edit.original.trim()) {
+      setEditingDimension(null);
+      setPinnedMeasureKey(null);
       return;
     }
     if (edit.axis === "elevation") {
@@ -8643,13 +8686,14 @@ export function WorkplaneViewport({
         if (surface) {
           onSetPlacementWorkplane(surface.workplane, "shape");
         } else {
-          // On the plate, the workplane lies where it was clicked (on the snap grid): a sketch
+          // On the plate, with Alt the workplane lies where it was clicked (on the snap grid): a sketch
           // finished on it, a revolved one too, lands there instead of in the middle (#178).
           // A click near the middle, or beside the plate, puts it back on the plate's own origin.
           const raw = toRawPlanePoint(event.clientX, event.clientY, new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
           const plate = workspaceRef.current;
           const onPlate = Boolean(raw && isPointOnAnyPlate(plate, raw.x, raw.z));
-          const point = onPlate ? toPlanePoint(event.clientX, event.clientY) : null;
+          // Only with Alt (Option): a plain click on the plate is the normal workplane, whole plate, as in Tinkercad (#2631).
+          const point = onPlate && event.altKey ? toPlanePoint(event.clientX, event.clientY) : null;
           onSetPlacementWorkplane(
             point ? { ...horizontalPlacementWorkplane(), origin: { x: point.x, y: 0, z: point.z } } : horizontalPlacementWorkplane(),
             "base",
@@ -9081,6 +9125,50 @@ export function WorkplaneViewport({
   const threadInsertMoveRef = useRef(onThreadInsertDragPick);
   threadInsertMoveRef.current = onThreadInsertDragPick;
   const threadInsertLastMoveRef = useRef(0);
+  // The preview of the workplane tool under the pointer; also refreshed when Alt or Shift is pressed without a mouse move (#2631).
+  const workplaneHoverPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const updateWorkplaneHover = useCallback((clientX: number, clientY: number, altKey: boolean, shiftKey: boolean) => {
+    const picking = faceSketchPickRef.current;
+    const surface = pickPlacementSurface(clientX, clientY, shiftKey && !picking);
+    let preview = surface?.workplane ?? null;
+    // "Sketch from face" takes a face only: beside every part nothing is placed, so nothing is previewed.
+    if (!preview && !picking) {
+      const basePoint = toRawPlanePoint(clientX, clientY, new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+      if (basePoint && altKey && isPointOnAnyPlate(workspaceRef.current, basePoint.x, basePoint.z)) {
+        // Alt on the plate: the workplane lies at the spot, as the click will put it.
+        preview = snapPlacementWorkplaneOrigin(
+          placementWorkplaneFromSurface(
+            { x: basePoint.x, y: 0, z: basePoint.z },
+            { x: 0, y: 1, z: 0 },
+            { x: 1, y: 0, z: 0 },
+            false,
+          ),
+          snapStep(snapRef.current),
+        );
+      } else if (basePoint) {
+        preview = horizontalPlacementWorkplane();
+      }
+    }
+    syncWorkplaneHoverPreview(threeRef.current, preview, workspaceRef.current, resolvedThemeRef.current);
+  }, [pickPlacementSurface, toRawPlanePoint]);
+  useEffect(() => {
+    if (!workplaneMode) {
+      workplaneHoverPointerRef.current = null;
+      return;
+    }
+    const refresh = (event: KeyboardEvent) => {
+      if (event.key !== "Shift" && event.key !== "Alt") return;
+      const last = workplaneHoverPointerRef.current;
+      if (last) updateWorkplaneHover(last.clientX, last.clientY, event.altKey, event.shiftKey);
+    };
+    window.addEventListener("keydown", refresh);
+    window.addEventListener("keyup", refresh);
+    return () => {
+      window.removeEventListener("keydown", refresh);
+      window.removeEventListener("keyup", refresh);
+    };
+  }, [updateWorkplaneHover, workplaneMode]);
+
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (rightPressRef.current) {
@@ -9146,32 +9234,8 @@ export function WorkplaneViewport({
         return;
       }
       if (workplaneModeRef.current) {
-        const surface = pickPlacementSurface(event.clientX, event.clientY, event.shiftKey);
-        let preview = surface?.workplane ?? null;
-        if (!preview) {
-          const basePoint = toRawPlanePoint(
-            event.clientX,
-            event.clientY,
-            new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
-          );
-          if (basePoint) {
-            preview = snapPlacementWorkplaneOrigin(
-              placementWorkplaneFromSurface(
-                { x: basePoint.x, y: 0, z: basePoint.z },
-                { x: 0, y: 1, z: 0 },
-                { x: 1, y: 0, z: 0 },
-                event.shiftKey,
-              ),
-              snapStep(snapRef.current),
-            );
-          }
-        }
-        syncWorkplaneHoverPreview(
-          threeRef.current,
-          preview,
-          workspaceRef.current,
-          resolvedThemeRef.current,
-        );
+        workplaneHoverPointerRef.current = { clientX: event.clientX, clientY: event.clientY };
+        updateWorkplaneHover(event.clientX, event.clientY, event.altKey, event.shiftKey);
         return;
       }
       if (layFlatPickModeRef.current) {
@@ -9440,7 +9504,7 @@ export function WorkplaneViewport({
         threeRef.current.needsRender = true;
       }
     },
-    [pickPlacementSurface, resolveMatePoint, setMarqueeFromState, toPlacementWorkplanePoint, toRawPlanePoint, toWorkplaneDragPoint, moveCruiseGhost, updateModifierEdgeHover, updateProtractorHover, updateTapeHover, updateTransform, placePaintCursor, showPaintMagnet],
+    [pickPlacementSurface, updateWorkplaneHover, resolveMatePoint, setMarqueeFromState, toPlacementWorkplanePoint, toRawPlanePoint, toWorkplaneDragPoint, moveCruiseGhost, updateModifierEdgeHover, updateProtractorHover, updateTapeHover, updateTransform, placePaintCursor, showPaintMagnet],
   );
 
   useEffect(() => {
@@ -9592,6 +9656,7 @@ export function WorkplaneViewport({
   const handlePointerLeave = useCallback(() => {
     placePaintCursor(null);
     if (workplaneModeRef.current) {
+      workplaneHoverPointerRef.current = null;
       syncWorkplaneHoverPreview(threeRef.current, null, workspaceRef.current, resolvedThemeRef.current);
     }
     if (modifierActiveRef.current) clearModifierEdgeHover();
@@ -10714,6 +10779,19 @@ export function WorkplaneViewport({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [chooseSnapGrid, focusSelection, lookOntoWorkplane, onNotice, resetPlacementWorkplane, resetView, tapeToolsOpen, sectionViewOpen, setPlacementWorkplaneAtSelection, setProtractorActive, setTapeActive, setViewCubeFace, showDimensions, togglePlacementWorkplane, toggleProjection, zoomCamera]);
+
+  // What each of those buttons does, under the same conditions as in the bar.
+  viewBarActionsRef.current = {
+    secondView: secondViewSupported ? toggleSecondView : undefined,
+    scrollbars: toggleViewScrollbars,
+    faceSketch: onToggleFaceSketchTool && !splitActive ? toggleFaceSketchTool : undefined,
+    outlineSketch: onSketchFromOutline && !splitActive && selectedIds.length > 0 ? onSketchFromOutline : undefined,
+    workplaneVisible: !placementWorkplaneIsBase(placementWorkplane) && onToggleWorkplaneHidden ? onToggleWorkplaneHidden : undefined,
+    section: toggleSectionView,
+    tape: toggleTapeTools,
+    cornerRuler: toggleCornerRulerTool,
+    protractor: toggleProtractor,
+  };
 
   // The measuring tools, in the view bar or in a bar of their own (Discussion #2073).
   // The section view sits with the workplane (#2127): both are about where the design is cut or drawn on.

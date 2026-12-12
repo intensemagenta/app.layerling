@@ -1,58 +1,156 @@
 [
   {
     "topic": {
+      "en": "Schools",
+      "de": "Schulen"
+    },
+    "title": {
+      "en": "Teachers read their students' designs",
+      "de": "Lehrkräfte sehen die Entwürfe ihrer Schüler"
+    },
+    "body": {
+      "en": "For layerling on your own school server behind a sign-in: the new setting LAYERLING_TEACHERS names the teachers. Their server tab then shows a Students folder with every student's folder.\n\nThe students' designs are read only there. Opening one makes a copy in the teacher's own folder, so the student's file stays exactly as the student left it. Students still see only their own folder.",
+      "de": "Für layerling auf dem eigenen Schulserver hinter einer Anmeldung: Die neue Einstellung LAYERLING_TEACHERS nennt die Lehrkräfte. Ihr Server-Reiter zeigt dann einen Ordner Schüler mit den Ordnern aller Schülerinnen und Schüler.\n\nDie Entwürfe dort lassen sich nur lesen. Öffnen legt eine Kopie im eigenen Ordner der Lehrkraft an, die Datei des Schülers bleibt also genau so, wie er sie hinterlassen hat. Schülerinnen und Schüler sehen weiter nur ihren eigenen Ordner."
+    },
+    "guide": {
+      "chapter": "offline"
+    }
+  },
+  {
+    "topic": {
+      "en": "Start page",
+      "de": "Startseite"
+    },
+    "title": {
+      "en": "Move folders into other folders on the Server tab",
+      "de": "Ordner im Server-Reiter in andere Ordner verschieben"
+    },
+    "body": {
+      "en": "On the Server tab of the start page, folders can now be dragged onto another folder, onto .. or onto the breadcrumb line under the tabs. Each folder's menu also has Move to …, which lists every folder on the server and the top level so you can move a folder anywhere in one step, together with its designs, pictures and descriptions.",
+      "de": "Im Reiter „Server“ der Startseite lassen sich Ordner jetzt auf einen anderen Ordner, auf .. oder auf die Pfadzeile unter den Reitern ziehen. Im Menü jedes Ordners gibt es außerdem „Verschieben nach …“ mit allen Ordnern auf dem Server und der obersten Ebene, sodass ein Ordner samt Entwürfen, Vorschaubildern und Beschreibungen in einem Schritt umziehen kann."
+    }
+  },
+  {
+    "topic": {
       "en": "Fixes",
-      "de": "Fehlerbehebungen"
+      "de": "Fehlerbehebungen",
+      "ar": "إصلاحات"
     },
     "title": {
       "en": "Locked bodies stay as they are, Undo puts plates back",
-      "de": "Gesperrte Körper bleiben, wie sie sind, Rückgängig stellt Platten zurück"
+      "da": "Låste legemer bliver som de er, Fortryd sætter plader tilbage",
+      "de": "Gesperrte Körper bleiben, wie sie sind, Rückgängig stellt Platten zurück",
+      "ar": "الأجسام المقفلة تبقى كما هي، والتراجع يعيد الألواح"
     },
     "body": {
       "en": "The hole pattern, the face tool, the support rib and Align faces no longer change a body you lock or hide while their window is open. A thread insert or magnet pocket you leave with Escape while it is still working is dropped and does not cut anyway.\n\nUndo after changing the plate size or the plates per row puts the plates back together with the bodies, instead of leaving bodies beside an empty plate.\n\nAlso fixed:\n– Hollowing a large body made of many parts, such as a whole word of script letters with their holes, no longer gives up after a minute.\n– A pulley with a ball bearing seat and a small hub no longer gives a broken body.\n– A pocket on the top of a sketch body no longer leaves paper-thin skins.\n– Save as default keeps the text settings (spacing, letter width, vertical, full circle, stretch, edge).\n– Duplicating a design as \"Box\" next to \"box\" says the name is taken.\n\nFaster: the corner ruler needs 0.20 instead of 0.50 ms a frame, ten tape measurements 0.54 instead of 0.92 ms, and moving a selection in a large sketch saves 8 to 36 ms per mouse move.",
-      "de": "Lochmuster, Flächenwerkzeug, Stützrippe und Flächen ausrichten ändern keinen Körper mehr, den du bei offenem Fenster sperrst oder ausblendest. Einen Gewindeeinsatz oder eine Magnettasche, die du mit Escape verlässt, während noch gerechnet wird, schneidet layerling nicht trotzdem ein.\n\nRückgängig nach einer anderen Plattengröße oder einer anderen Zahl Platten pro Reihe stellt die Platten zusammen mit den Körpern zurück, statt Körper neben einer leeren Platte liegen zu lassen.\n\nAußerdem behoben:\n– Das Aushöhlen eines großen Körpers aus vielen Teilen, etwa eines ganzen Worts in Schreibschrift mit seinen Löchern, gibt nicht mehr nach einer Minute auf.\n– Eine Riemenscheibe mit Kugellagersitz und kleiner Nabe ergibt keinen kaputten Körper mehr.\n– Eine Tasche oben auf einem Skizzenkörper lässt keine hauchdünnen Häute mehr stehen.\n– Als Standard speichern behält die Texteinstellungen (Abstand, Buchstabenbreite, senkrecht, Vollkreis, Strecken, Kante).\n– Wer einen Entwurf als „Box“ neben „box“ dupliziert, erfährt, dass der Name vergeben ist.\n\nSchneller: Das Winkellineal braucht 0,20 statt 0,50 ms pro Bild, zehn Maßbänder 0,54 statt 0,92 ms, und das Verschieben einer Auswahl in einer großen Skizze spart 8 bis 36 ms pro Mausbewegung."
+      "da": "Hulmønsteret, fladeværktøjet, støtteribben og fladejusteringen ændrer ikke længere et legeme, du skjuler eller låser, mens deres vindue er åbent. En gevindindsats eller magnetlomme, du forlader med Escape, mens den stadig arbejder, droppes og skærer alligevel ikke.\n\nFortryd efter at have ændret pladens størrelse eller pladerne pr. række sætter pladerne tilbage sammen med legemerne, i stedet for at efterlade legemer ved siden af en tom plade.\n\nOgså rettet:\n– At udhule et stort legeme bygget af mange dele, for eksempel et helt ord i skrifttype med dets huller, giver ikke længere op efter et minut.\n– En remskive med kuglelejesæde og et lille nav giver ikke længere et ødelagt legeme.\n– En lomme oven på et skitselegeme efterlader ikke længere papirtynde huder.\n– Gem som standard beholder tekstindstillingerne (afstand, bogstavbredde, lodret, hele vejen rundt, stræk, kant).\n– At duplikere et design som \"Box\" ved siden af \"box\" siger, at navnet er taget.\n\nHurtigere: vinkelmåleren bruger 0,20 i stedet for 0,50 ms pr. billede, ti målebåndsmål 0,54 i stedet for 0,92 ms, og at flytte en markering i en stor skitse sparer 8 til 36 ms pr. musebevægelse.",
+      "de": "Lochmuster, Flächenwerkzeug, Stützrippe und Flächen ausrichten ändern keinen Körper mehr, den du bei offenem Fenster sperrst oder ausblendest. Einen Gewindeeinsatz oder eine Magnettasche, die du mit Escape verlässt, während noch gerechnet wird, schneidet layerling nicht trotzdem ein.\n\nRückgängig nach einer anderen Plattengröße oder einer anderen Zahl Platten pro Reihe stellt die Platten zusammen mit den Körpern zurück, statt Körper neben einer leeren Platte liegen zu lassen.\n\nAußerdem behoben:\n– Das Aushöhlen eines großen Körpers aus vielen Teilen, etwa eines ganzen Worts in Schreibschrift mit seinen Löchern, gibt nicht mehr nach einer Minute auf.\n– Eine Riemenscheibe mit Kugellagersitz und kleiner Nabe ergibt keinen kaputten Körper mehr.\n– Eine Tasche oben auf einem Skizzenkörper lässt keine hauchdünnen Häute mehr stehen.\n– Als Standard speichern behält die Texteinstellungen (Abstand, Buchstabenbreite, senkrecht, Vollkreis, Strecken, Kante).\n– Wer einen Entwurf als „Box“ neben „box“ dupliziert, erfährt, dass der Name vergeben ist.\n\nSchneller: Das Winkellineal braucht 0,20 statt 0,50 ms pro Bild, zehn Maßbänder 0,54 statt 0,92 ms, und das Verschieben einer Auswahl in einer großen Skizze spart 8 bis 36 ms pro Mausbewegung.",
+      "ar": "لم تعد أدوات نمط الثقوب والوجه وضلع الدعم و«محاذاة الأوجه» تغيّر جسمًا تقفله أو تخفيه ونافذتها مفتوحة. وحشوة ملولبة أو جيب مغناطيس تغادرها بـ Escape وهي ما زالت تعمل تُلغى ولا تقطع رغم ذلك.\n\nالتراجع بعد تغيير مقاس اللوح أو عدد الألواح في الصف يعيد الألواح مع الأجسام، بدل ترك أجسام بجانب لوح فارغ.\n\nأُصلح أيضًا:\n– تفريغ جسم كبير من أجزاء كثيرة، ككلمة كاملة بحروف متصلة مع ثقوبها، لم يعد يستسلم بعد دقيقة.\n– بكرة ذات مقعد لمحمل كريات وصرّة صغيرة لم تعد تعطي جسمًا معطوبًا.\n– جيب في أعلى جسم مصنوع من رسم تخطيطي لم يعد يترك قشورًا رقيقة كالورق.\n– «حفظ كقيم افتراضية» يحتفظ بإعدادات النص (التباعد وعرض الحروف والعمودي والدائرة الكاملة والمط والحافة).\n– تكرار تصميم باسم \"Box\" بجانب \"box\" يخبرك أن الاسم مستخدم.\n\nأسرع: مسطرة الزاوية تحتاج إلى 0.20 بدل 0.50 مللي ثانية لكل إطار، وعشرة قياسات بالشريط 0.54 بدل 0.92 مللي ثانية، وتحريك تحديد في رسم تخطيطي كبير يوفر من 8 إلى 36 مللي ثانية لكل حركة فأرة."
+    }
+  },
+  {
+    "topic": {
+      "en": "Fixes",
+      "de": "Fehlerbehebungen",
+      "ar": "إصلاحات"
+    },
+    "title": {
+      "en": "Slider lids with more play, mirrored STEP parts",
+      "da": "Skydelåg med mere slør, spejlede STEP-dele",
+      "de": "Schiebedeckel mit mehr Spiel, gespiegelte STEP-Teile",
+      "ar": "أغطية منزلقة بخلوص أكبر، وأجزاء STEP معكوسة"
+    },
+    "body": {
+      "en": "A slider latch set to more than 0.3 mm play no longer has its slot cut through the rail: the slot sits lower, so 0.3 mm of rail stays above it. A stacking foot on a screw or bayonet lid ends at the lid's rim.\n\nA mirrored part of a STEP assembly, such as the left one of a pair, no longer comes in inside out, and parts whose names hold a # or an apostrophe keep their colours.\n\nAlso fixed:\n– Shelf ledges in a box with a stacking foot or Gridfinity floor sit on the raised floor.\n– A stamping die no longer puts punch and die in the same place.\n– A group opened for editing stays whole when you look at the history meanwhile.\n– Pressing Delete while dragging a body no longer leaves a wrong step in Undo.\n– Workspace profiles you import show up at once and are not deleted with another one.",
+      "da": "Et skydelås med mere end 0,3 mm slør får ikke længere sin slids skåret gennem skinnen: slidsen sidder lavere, så 0,3 mm skinne bliver over den. En stablefod på et skruelåg eller bajonetlåg ender ved lågets kant.\n\nEt spejlet del af en STEP-samling, for eksempel den venstre i et par, kommer ikke længere ind fra indsiden til udsiden, og dele, hvis navne indeholder # eller et apostrof, beholder deres farver.\n\nOgså rettet:\n– Hyldekanter i en kasse med stablefod eller Gridfinity-bund sidder på den hævede bund.\n– Et prægeværktøj lægger ikke længere stempel og matrice på samme sted.\n– En gruppe, der er åbnet til redigering, forbliver hel, når du ser på historikken imens.\n– At trykke Delete under trækning af et legeme efterlader ikke længere et forkert trin i Fortryd.\n– Arbejdsområdeprofiler, du importerer, dukker op med det samme og slettes ikke sammen med en anden.",
+      "de": "Ein Schieberiegel mit mehr als 0,3 mm Spiel bekommt seine Nut nicht mehr durch die Schiene geschnitten: Die Nut sitzt tiefer, sodass 0,3 mm Schiene darüber bleiben. Ein Stapelfuß auf einem Schraub- oder Bajonettdeckel endet am Deckelrand.\n\nEin gespiegeltes Teil einer STEP-Baugruppe, etwa das linke eines Paars, kommt nicht mehr von innen nach außen gekehrt herein, und Teile mit # oder Apostroph im Namen behalten ihre Farben.\n\nAußerdem behoben:\n– Regalauflagen in einer Box mit Stapelfuß oder Gridfinity-Boden sitzen auf dem angehobenen Boden.\n– Ein Präge- und Stanzwerkzeug legt Stempel und Matrize nicht mehr an dieselbe Stelle.\n– Eine zum Bearbeiten geöffnete Gruppe bleibt ganz, wenn du zwischendurch in den Verlauf schaust.\n– Entf während des Ziehens eines Körpers hinterlässt keinen falschen Schritt mehr im Rückgängig.\n– Importierte Arbeitsbereich-Profile erscheinen sofort und werden nicht mit einem anderen gelöscht.",
+      "ar": "لم يعد شق القفل المنزلق المضبوط على خلوص يزيد على 0.3 مم يقطع السكة من أعلاها: يقع الشق أدنى، فيبقى فوقه 0.3 مم من السكة. وقاعدة التكديس على غطاء لولبي أو بايونيت تنتهي عند إطار الغطاء.\n\nالجزء المعكوس من تجميعة STEP، كالأيسر من زوج، لم يعد يدخل مقلوبًا من الداخل إلى الخارج، والأجزاء التي تحوي أسماؤها # أو فاصلة عليا تحتفظ بألوانها.\n\nأُصلح أيضًا:\n– حواف الرفوف في علبة ذات قاعدة تكديس أو أرضية Gridfinity تقع على الأرضية المرفوعة.\n– مكبس الختم لم يعد يضع المكبس والقالب في المكان نفسه.\n– المجموعة المفتوحة للتحرير تبقى كاملة حين تنظر في السجل أثناء ذلك.\n– ضغط Delete أثناء سحب جسم لم يعد يترك خطوة خاطئة في التراجع.\n– ملفات تعريف مساحة العمل التي تستوردها تظهر فورًا ولا تُحذف مع ملف آخر."
+    }
+  },
+  {
+    "topic": {
+      "en": "Fixes",
+      "de": "Fehlerbehebungen",
+      "ar": "إصلاحات"
+    },
+    "title": {
+      "en": "Sizes in inches, paint that stays",
+      "da": "Mål i tommer, maling der bliver",
+      "de": "Maße in Zoll, Bemalung, die bleibt",
+      "ar": "مقاسات بالبوصة، وطلاء يبقى"
+    },
+    "body": {
+      "en": "Typing a size for several bodies with proportions kept no longer converts inches, centimetres or metres twice: 2 in is 2 in. A size box you leave without changing it (Tab, or a click beside it) changes nothing. 25 more fields in Properties, such as the corner roundings, follow the length unit.\n\nA painted box that is hollowed keeps its paint when it is resized, and so does a body whose fillet you take back.\n\nAlso fixed:\n– Shortening a group with holes takes out what the preview shows.\n– Parts dragged into a new order in an open group keep it on Done.\n– Clearing the walls of a box with shaped pockets works, and switching the dividers off keeps the pockets.\n– A pointed cone comes out as a cone from Make exact.\n– SVGs with an empty polygon or slanted arcs import right.\n– View bar buttons you took out are in the command search (Ctrl+K).",
+      "da": "Når du skriver et mål for flere legemer med bevarede proportioner, omregnes tommer, centimeter eller meter ikke længere to gange: 2 in er 2 in. Et målfelt, du forlader uden at ændre det (Tab eller et klik ved siden af), ændrer intet. 25 flere felter i Egenskaber, som hjørneafrundingerne, følger længdeenheden.\n\nEn malet kasse, der er udhulet, beholder sin maling, når den ændres i størrelse, og det samme gør et legeme, hvis afrunding du tager tilbage.\n\nOgså rettet:\n– At afkorte en gruppe med huller tager det ud, som forhåndsvisningen viser.\n– Dele, der trækkes i en ny rækkefølge i en åben gruppe, beholder den ved Færdig.\n– At rydde væggene i en kasse med formede lommer virker, og at slå skillevæggene fra beholder lommerne.\n– En spids kegle bliver en kegle med Gør eksakt.\n– SVG'er med en tom polygon eller skrå buer importeres rigtigt.\n– Knapper, du har taget ud af visningsbjælken, findes i kommandosøgningen (Ctrl+K).",
+      "de": "Wer für mehrere Körper ein Maß mit gehaltenen Proportionen eintippt, bekommt Zoll, Zentimeter oder Meter nicht mehr doppelt umgerechnet: 2 in sind 2 in. Ein Maßfeld, das du ohne Änderung verlässt (Tab oder ein Klick daneben), ändert nichts. 25 weitere Felder in den Eigenschaften, etwa die Eckrundungen, folgen der Längeneinheit.\n\nEine bemalte, ausgehöhlte Kiste behält ihre Bemalung beim Ändern der Größe, ebenso ein Körper, dessen Verrundung du zurücknimmst.\n\nAußerdem behoben:\n– Kürzen einer Gruppe mit Löchern nimmt heraus, was die Vorschau zeigt.\n– Teile, die in einer offenen Gruppe umsortiert wurden, behalten die Reihenfolge bei Fertig.\n– Wände einer Kiste mit Formtaschen lassen sich ganz löschen, und Trennwände aus behält die Taschen.\n– Ein Spitzkegel wird mit „Exakt machen“ ein Kegel.\n– SVGs mit leerem Polygon oder schrägen Bögen kommen richtig herein.\n– Knöpfe, die du aus der Ansichtsleiste genommen hast, stehen in der Befehlssuche (Strg+K).",
+      "ar": "عند كتابة مقاس لعدة أجسام مع الحفاظ على النسب، لم تعد البوصة أو السنتيمتر أو المتر تُحوَّل مرتين: 2 بوصة تبقى 2 بوصة. وحقل المقاس الذي تغادره دون تغيير (Tab أو نقرة بجانبه) لا يغيّر شيئًا. و25 حقلًا إضافيًا في الخصائص، مثل تدوير الزوايا، تتبع وحدة الطول.\n\nالصندوق المجوّف المطلي يحتفظ بطلائه عند تغيير حجمه، وكذلك الجسم الذي تتراجع عن تدويره.\n\nتم إصلاح أيضًا:\n– تقصير مجموعة فيها ثقوب يزيل ما تعرضه المعاينة.\n– الأجزاء التي يُعاد ترتيبها في مجموعة مفتوحة تحتفظ بترتيبها عند «تم».\n– يمكن مسح جدران صندوق ذي جيوب مشكّلة، وإيقاف الفواصل يُبقي الجيوب.\n– المخروط المدبب يخرج مخروطًا من «تحويل إلى جسم دقيق».\n– ملفات SVG ذات المضلع الفارغ أو الأقواس المائلة تُستورد بشكل صحيح.\n– الأزرار التي أزلتها من شريط العرض موجودة في بحث الأوامر (Ctrl+K)."
     }
   },
   {
     "topic": {
       "en": "Hole pattern",
-      "de": "Lochmuster"
+      "de": "Lochmuster",
+      "ar": "نمط الثقوب"
     },
     "title": {
       "en": "The bolt circle on a round face",
-      "de": "Der Lochkreis auf einer runden Fläche"
+      "da": "Hulkredsen på en rund flade",
+      "de": "Der Lochkreis auf einer runden Fläche",
+      "ar": "دائرة البراغي على وجه مستدير"
     },
     "body": {
       "en": "Mounting holes on a round face, such as the lid of a round box, now show the diameter of the bolt circle their middles lie on, so you can set it as you would on a drawing. The box under the distance then reads \"Measured to the hole's middle (bolt circle)\".",
-      "de": "Montagelöcher auf einer runden Fläche, etwa dem Deckel einer runden Dose, zeigen jetzt den Durchmesser des Lochkreises, auf dem ihre Mitten liegen. So stellst du ihn ein wie auf einer Zeichnung. Das Kästchen unter dem Abstand heißt dann „Bis zur Lochmitte gemessen (Lochkreis)“."
+      "da": "Monteringshuller på en rund flade, for eksempel låget på en rund kasse, viser nu diameteren af den hulkreds, deres midter ligger på, så du kan sætte den, som du ville på en tegning. Boksen under afstanden hedder så \"Målt til hullets midte (hulkreds)\".",
+      "de": "Montagelöcher auf einer runden Fläche, etwa dem Deckel einer runden Dose, zeigen jetzt den Durchmesser des Lochkreises, auf dem ihre Mitten liegen. So stellst du ihn ein wie auf einer Zeichnung. Das Kästchen unter dem Abstand heißt dann „Bis zur Lochmitte gemessen (Lochkreis)“.",
+      "ar": "ثقوب التثبيت على وجه مستدير، كغطاء علبة دائرية، تعرض الآن قطر دائرة الثقوب التي تقع مراكزها عليها، فتضبطه كما في الرسم الهندسي. ويُقرأ المربع تحت المسافة حينئذ «مقاسة إلى منتصف الثقب (دائرة الثقوب)»."
     }
   },
   {
     "topic": {
       "en": "View bar",
-      "de": "Ansichtsleiste"
+      "de": "Ansichtsleiste",
+      "ar": "شريط العرض"
     },
     "title": {
       "en": "Take buttons out of the view bar",
-      "de": "Knöpfe aus der Ansichtsleiste nehmen"
+      "da": "Tag knapper ud af visningsbjælken",
+      "de": "Knöpfe aus der Ansichtsleiste nehmen",
+      "ar": "أزِل أزرارًا من شريط العرض"
     },
     "body": {
       "en": "Like the ribbon, the view bar can now be thinned out: under Settings > Ribbon, \"Buttons in the view bar\" lists every button with a tick. Take out what you never use; a group with no button left disappears, and Show all brings everything back. The keys and the command search still run what you took out.\n\nThe short messages after a step also stay at the top left of the view, wherever you put the view cube; the settings and the guide now say so.",
-      "de": "Wie das Menüband lässt sich jetzt auch die Ansichtsleiste ausdünnen: In den Einstellungen unter Menüband listet \"Knöpfe in der Ansichtsleiste\" jeden Knopf mit einem Haken. Nimm heraus, was du nie brauchst; eine Gruppe ohne Knopf verschwindet, und Alle zeigen holt alles zurück. Die Tasten und die Befehlssuche führen weiter aus, was du herausgenommen hast.\n\nDie kurzen Meldungen nach einem Schritt bleiben außerdem oben links in der Ansicht, wo auch immer der Ansichtswürfel liegt; Einstellungen und Anleitung sagen das jetzt."
+      "da": "Ligesom båndet kan visningsbjælken nu tyndes ud: under Indstillinger > Bånd lister \"Knapper i visningsbjælken\" alle knapper med et flueben. Tag ud, hvad du aldrig bruger; en gruppe uden knapper forsvinder, og \"Vis alle\" bringer alt tilbage. Tasterne og kommandosøgningen kører stadig, hvad du har taget ud.\n\nDe korte meldinger efter et skridt bliver også øverst til venstre i visningen, hvor du end placerer visningskuben; indstillingerne og guiden siger det nu.",
+      "de": "Wie das Menüband lässt sich jetzt auch die Ansichtsleiste ausdünnen: In den Einstellungen unter Menüband listet \"Knöpfe in der Ansichtsleiste\" jeden Knopf mit einem Haken. Nimm heraus, was du nie brauchst; eine Gruppe ohne Knopf verschwindet, und Alle zeigen holt alles zurück. Die Tasten und die Befehlssuche führen weiter aus, was du herausgenommen hast.\n\nDie kurzen Meldungen nach einem Schritt bleiben außerdem oben links in der Ansicht, wo auch immer der Ansichtswürfel liegt; Einstellungen und Anleitung sagen das jetzt.",
+      "ar": "يمكن الآن تخفيف شريط العرض مثل الشريط: تحت «الإعدادات > الشريط»، يسرد «الأزرار في شريط العرض» كل زر مع علامة. أزِل ما لا تستخدمه أبدًا؛ والمجموعة التي لا يبقى فيها زر تختفي، ويعيد «إظهار الكل» كل شيء. وتظل المفاتيح وبحث الأوامر تشغّل ما أزلته.\n\nكما تبقى الرسائل القصيرة بعد كل خطوة في أعلى يسار العرض أينما وضعت مكعب العرض؛ وتذكر الإعدادات والدليل ذلك الآن."
     }
   },
   {
     "topic": {
-      "en": "Fixes",
-      "de": "Fehlerbehebungen"
+      "en": "Workplane",
+      "de": "Arbeitsebene"
     },
     "title": {
-      "en": "Slider lids with more play, mirrored STEP parts",
-      "de": "Schiebedeckel mit mehr Spiel, gespiegelte STEP-Teile"
+      "en": "A click on the plate gives the normal workplane",
+      "de": "Ein Klick auf die Platte gibt die normale Arbeitsebene"
     },
     "body": {
-      "en": "A slider latch set to more than 0.3 mm play no longer has its slot cut through the rail: the slot sits lower, so 0.3 mm of rail stays above it. A stacking foot on a screw or bayonet lid ends at the lid's rim.\n\nA mirrored part of a STEP assembly, such as the left one of a pair, no longer comes in inside out, and parts whose names hold a # or an apostrophe keep their colours.\n\nAlso fixed:\n– Shelf ledges in a box with a stacking foot or Gridfinity floor sit on the raised floor.\n– A stamping die no longer puts punch and die in the same place.\n– A group opened for editing stays whole when you look at the history meanwhile.\n– Pressing Delete while dragging a body no longer leaves a wrong step in Undo.\n– Workspace profiles you import show up at once and are not deleted with another one.",
-      "de": "Ein Schieberiegel mit mehr als 0,3 mm Spiel bekommt seine Nut nicht mehr durch die Schiene geschnitten: Die Nut sitzt tiefer, sodass 0,3 mm Schiene darüber bleiben. Ein Stapelfuß auf einem Schraub- oder Bajonettdeckel endet am Deckelrand.\n\nEin gespiegeltes Teil einer STEP-Baugruppe, etwa das linke eines Paars, kommt nicht mehr von innen nach außen gekehrt herein, und Teile mit # oder Apostroph im Namen behalten ihre Farben.\n\nAußerdem behoben:\n– Regalauflagen in einer Box mit Stapelfuß oder Gridfinity-Boden sitzen auf dem angehobenen Boden.\n– Ein Präge- und Stanzwerkzeug legt Stempel und Matrize nicht mehr an dieselbe Stelle.\n– Eine zum Bearbeiten geöffnete Gruppe bleibt ganz, wenn du zwischendurch in den Verlauf schaust.\n– Entf während des Ziehens eines Körpers hinterlässt keinen falschen Schritt mehr im Rückgängig.\n– Importierte Arbeitsbereich-Profile erscheinen sofort und werden nicht mit einem anderen gelöscht."
+      "en": "Press W and click the empty plate: the workplane is the normal one again, covering the whole plate with its grid and the origin in the middle. That is the quickest way back from a face, without looking for the reset button.\n\nTo put the workplane flat at a spot on the plate instead, hold Alt (Option on a Mac) while you click.",
+      "de": "Drücke W und klicke auf die leere Platte: Die Arbeitsebene ist wieder die normale, über die ganze Platte mit ihrem Raster und dem Ursprung in der Mitte. So kommst du von einer Fläche am schnellsten zurück, ohne den Zurücksetzen-Knopf zu suchen.\n\nWillst du die Arbeitsebene stattdessen an einer Stelle der Platte flach setzen, halte beim Klick Alt (am Mac Option) gedrückt."
+    }
+  },
+  {
+    "topic": {
+      "en": "Name tag",
+      "de": "Namensschild"
+    },
+    "title": {
+      "en": "Name on two lines, on a rectangular plate",
+      "de": "Name in zwei Zeilen, auf rechteckiger Platte"
+    },
+    "body": {
+      "en": "A name tag can now look like a classic badge. *Name on two lines* breaks the name at the first space and sets the words one under the other, each line centred; the letters keep their size.\n\n*Rectangular plate* turns every layer under the letters into a rectangle round the whole text and the logo, instead of following the letters. A layer's extra width sets the margin and rounds the corners, so a logo on the left and the name on two lines give the badge you know from a convention.\n\nBoth switches are in the Name tag card, and in MCP `layerling_layer_text` takes `twoLines` and `plate`.",
+      "de": "Ein Namensschild kann jetzt aussehen wie ein klassisches Anstecker-Schild. *Name in zwei Zeilen* bricht den Namen am ersten Leerzeichen um und setzt die Wörter untereinander, jede Zeile mittig; die Buchstaben behalten ihre Größe.\n\n*Rechteckige Platte* macht jede Ebene unter den Buchstaben zu einem Rechteck um den ganzen Text und das Logo, statt den Buchstaben zu folgen. Die zusätzliche Breite einer Ebene bestimmt den Rand und rundet die Ecken. Mit einem Logo links und dem Namen in zwei Zeilen entsteht das Schild, wie man es von Kongressen kennt.\n\nBeide Schalter stehen in der Karte Namensschild; in MCP nimmt `layerling_layer_text` `twoLines` und `plate`."
     }
   }
 ]

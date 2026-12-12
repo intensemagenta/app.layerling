@@ -302,12 +302,6 @@ STL, OBJ și 3MF aduc doar triunghiuri, iar instrumentele pentru muchii lucreaz�
 
 Mai mult: [Transformarea unei plase importate în corp exact](chapter:files-and-saving#making-an-imported-mesh-exact)
 
-### De ce sunt copiile unui model circular atât de departe una de alta?
-
-Un model circular rotește copiile în jurul unui centru, iar distanța piesei față de acest centru este raza. Dacă nu setezi un pivot de rotație, centrul este mijlocul plăcii. O piesă aflată departe de mijloc primește de aceea un cerc mare. Pentru un inel strâns setează {{ui:array.centerX}} și {{ui:array.centerY}} ale modelului la poziția piesei însăși sau fă clic pe o față a piesei cu {{ui:editor.tool.rotationPivot}} înainte de a deschide modelul.
-
-Mai mult: [Modele repetate: rând și cerc](chapter:select-and-arrange#modele-repetate-rand-si-cerc)
-
 ### Cum teșesc sau rotunjesc deschiderile unui corp cu textură de suprafață sau plasă densă?
 
 {{ui:inspector.surfaceTexture}} transformă forma într-o plasă densă de triunghiuri peste limita de 4.000 de triunghiuri a instrumentelor {{ui:editor.tool.chamfer}} și {{ui:editor.tool.fillet}}, iar reducerea cu {{ui:editor.tool.simplify}} sub 4.000 de triunghiuri ar strica striațiile sau modelele fine. Aplică textura la urmă: degrupează, apasă {{ui:inspector.surfaceRemove}} ([[Alt+X]]) pentru a recupera forma exactă netedă, grupeaz-o cu găurile, aplică {{ui:editor.tool.chamfer}} sau {{ui:editor.tool.fillet}} pe margini și pune {{ui:inspector.surfaceTexture}} înapoi la final (lasă {{ui:inspector.surfaceInside}} oprit sau folosește {{ui:inspector.surfaceFacesPick}} ca modelul să meargă doar pe pereții exteriori). Pe o plasă STL importată, așază un {{ui:shape.cylinder}} ca gaură la nivel cu deschiderea și cu înălțimea teșiturii, activează {{ui:inspector.keepProportions}} sub {{ui:inspector.taper}}, fă {{ui:prop.topWidth}} mai lat decât {{ui:prop.bottomWidth}} cu dublul teșiturii și grupează pentru a tăia o teșitură la 45° direct în plasă.
@@ -348,6 +342,12 @@ Dacă împărțirea, scalarea sau editarea unui grup este refuzată cu un mesaj 
 
 Mai mult: [Gruparea](chapter:solids-and-holes#grouping)
 
+### Cum schimb o piesă din interiorul unui grup?
+
+Selectează grupul și apasă [[E]] sau fă dublu clic pe el. Piesele stau atunci separat și pot fi modificate; la terminare, grupul este construit din nou. Rotunjirile și teșiturile aplicate întregului grup se pierd când acesta este reconstruit.
+
+Mai mult: [Editarea unui grup](chapter:solids-and-holes#editing-a-group)
+
 ### Pot lega copiile astfel încât schimbarea uneia să le schimbe pe toate?
 
 Nu, și e intenționat. layerling funcționează ca Tinkercad: ce vezi e ce ai, iar schimbarea unei piese nu schimbă niciodată pe ascuns alta. layerling nu este un program CAD parametric și nu vrea să devină unul. Legăturile dintre piese ar ridica întrebări în aproape fiecare unealtă (găuri în grupuri, oglindire, rotunjirea unei singure copii, export), ar face layerling mai greu de folosit, mai ales pentru începători, și ar cere foarte multă muncă pentru a fi construite și întreținute. Ca să schimbi multe copii deodată, selectează-le pe toate: o dimensiune scrisă în setările lor se aplică fiecăreia, iar fiecare rămâne unde este.
@@ -359,12 +359,6 @@ Mai mult: [Modificarea mai multor piese deodată](chapter:select-and-arrange#mod
 O zonă protejată funcționează doar cu comenzile care scalează sau deformează o piesă în jurul ei: {{ui:scalePercent.title}} (clic dreapta pe piesă), întinderea și {{ui:inspector.deformKeepingZones}} pentru o îngustare, o răsucire sau o înclinare. Dacă tragi de un mâner sau tastezi o dimensiune, layerling scalează toată piesa ca de obicei, iar zona nu are niciun efect. Verifică și dacă zona se suprapune cu piesa și dacă {{ui:inspector.keepShapeZone}} este bifat în proprietățile zonei.
 
 Mai mult: [Scalare în procente](chapter:select-and-arrange#scalare-in-procente)
-
-### Cum schimb o piesă din interiorul unui grup?
-
-Selectează grupul și apasă [[E]] sau fă dublu clic pe el. Piesele stau atunci separat și pot fi modificate; la terminare, grupul este construit din nou. Rotunjirile și teșiturile aplicate întregului grup se pierd când acesta este reconstruit.
-
-Mai mult: [Editarea unui grup](chapter:solids-and-holes#editing-a-group)
 
 ### Cum readuc o piesă dintr-o stare anterioară?
 
@@ -401,6 +395,12 @@ Mai mult: [Goluri egale](chapter:select-and-arrange#equal-gaps)
 {{ui:editor.tool.hollow}} dă pereților și fundului aceeași grosime. Scobește mai întâi corpul, apoi selectează-l și deschide {{ui:faceTool.title}} din grupul {{ui:editor.section.mirrorPattern}}, fă clic pe interiorul fundului, alege {{ui:faceTool.direction.out}}, lasă {{ui:faceTool.inset}} la 0 și stabilește {{ui:faceTool.depth}} la grosimea suplimentară, de exemplu 2 mm pentru un fund de 4 mm sub pereți de 2 mm. Apoi fă clic pe {{ui:faceTool.apply}}. Dimensiunea exterioară rămâne neschimbată.
 
 Mai mult: [Împingerea unei fețe în afară sau înăuntru](chapter:select-and-arrange#pushing-a-face-out-or-in)
+
+### De ce sunt copiile unui model circular atât de departe una de alta?
+
+Un model circular rotește copiile în jurul unui centru, iar distanța piesei față de acest centru este raza. Dacă nu setezi un pivot de rotație, centrul este mijlocul plăcii. O piesă aflată departe de mijloc primește de aceea un cerc mare. Pentru un inel strâns setează {{ui:array.centerX}} și {{ui:array.centerY}} ale modelului la poziția piesei însăși sau fă clic pe o față a piesei cu {{ui:editor.tool.rotationPivot}} înainte de a deschide modelul.
+
+Mai mult: [Modele repetate: rând și cerc](chapter:select-and-arrange#modele-repetate-rand-si-cerc)
 
 ### Cum aleg ce jumătate a unei divizări primește știfturile?
 
@@ -483,6 +483,7 @@ Mai mult: [Rularea pe cont propriu](chapter:offline-and-install#running-it-yours
 ### Pot folosi layerling cu o clasă de elevi?
 
 Da. Pe layerling.com sau instalat ca aplicație offline, o clasă pornește fără conturi și fără autentificare; {{ui:workspace.simpleMode}} (`?mode=simple`) restrânge bara de instrumente pentru elevii mai mici, {{ui:workspace.classicLook}} reproduce grila și iluminarea din Tinkercad, iar fișierele `.lyl` de pornire pot conține [note](chapter:measuring-and-notes#notes) pas cu pas și [{{ui:editor.attachments}}](chapter:files-and-saving#attachments). Dacă găzduiești layerling pe cont propriu într-o rețea școlară sau pe un server în cloud, `LAYERLING_SHARED_PROJECTS_DIR` împreună cu `LAYERLING_NEW_DESIGNS_ON_SERVER=always` păstrează toate proiectele pe server, elevii pot deschide șabloane prin {{ui:dashboard.openCopy}}, iar `LAYERLING_USER_HEADER` în spatele Basic Auth sau al unui SSO școlar izolează fiecare elev în `.users/<user>/` pe server.
+Cu `LAYERLING_TEACHERS`, profesorii numiți acolo văd și un dosar {{ui:shared.studentsFolder}} și deschid proiectul fiecărui elev ca o copie, fără să schimbe fișierul elevului.
 
 Mai mult: [Folosirea layerling în școli și la clasă](chapter:offline-and-install#using-layerling-in-schools-and-classes)
 

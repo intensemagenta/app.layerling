@@ -15,6 +15,10 @@ export const revalidate = false;
 
 const SHARED_PROJECTS_ENV = "LAYERLING_SHARED_PROJECTS_DIR";
 const USER_HEADER_ENV = "LAYERLING_USER_HEADER";
+/** Signed-in users who may read every user's folder (Discussion #2536), separated by commas. */
+const TEACHERS_ENV = "LAYERLING_TEACHERS";
+/** Where each signed-in user's own folder lies; to a teacher it is the read-only folder of the students. */
+const STUDENTS_FOLDER = ".users";
 const SHARED_THUMBNAILS_DIR = ".thumbnails";
 const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
 /** A description is 2000 characters at most (designDescription.ts); a file beyond this is not one the app wrote. */
@@ -124,14 +128,46 @@ function authenticatedUserFolder(request: Request): string | null {
   }
 
   const identity = request.headers.get(headerName);
-  if (typeof identity === "string" && identity.trim() !== "") {
-    let safe = identity.trim().toLowerCase().replace(/@/g, "_at_");
-    safe = safe.replace(/[^a-z0-9_.-]/g, "_");
-    safe = safe.replace(/^[._-]+|[._-]+$/g, "");
-    return safe !== "" ? safe : null;
-  }
+  return typeof identity === "string" ? userFolderName(identity) : null;
+}
 
-  return null;
+/** The folder a signed-in name gets, or null for an empty one. store.php makes the same name. */
+function userFolderName(identity: string): string | null {
+  if (identity.trim() === "") return null;
+  let safe = identity.trim().toLowerCase().replace(/@/g, "_at_");
+  safe = safe.replace(/[^a-z0-9_.-]/g, "_");
+  safe = safe.replace(/^[._-]+|[._-]+$/g, "");
+  return safe !== "" ? safe : null;
+}
+
+/**
+ * Whether the signed-in user is named in LAYERLING_TEACHERS (Discussion #2536). Compared by folder name, the one
+ * the header already gave: a second look at the header could be fooled where the first one is not.
+ */
+function isTeacher(request: Request) {
+  const me = authenticatedUserFolder(request);
+  if (!me) return false;
+  return (process.env[TEACHERS_ENV] ?? "").split(",").map(userFolderName).includes(me);
+}
+
+/** The rest of a path that goes into the students' folder (".users/anna" gives "anna"), or null when it does not. */
+function studentsPathRest(requested: string | null): string | null {
+  const segments = (requested ?? "").replace(/\\/g, "/").trim().replace(/^\/+|\/+$/g, "").split("/");
+  if (segments[0].trim() !== STUDENTS_FOLDER) return null;
+  return segments.slice(1).join("/");
+}
+
+/**
+ * A teacher reads the students' designs but never writes there: their files stay as the students left them. A
+ * write into that folder gets a sentence of its own instead of "That folder name is not allowed".
+ */
+function refuseWritesToStudents(request: Request, requestUrl: URL) {
+  if (!isTeacher(request)) return;
+  // A design or a folder moved there (moveTo, moveFolderTo) would be a write into it too.
+  const targets = [requestUrl.searchParams.get("path"), requestUrl.searchParams.get("moveTo"), requestUrl.searchParams.get("moveFolderTo")];
+  if (targets.some((target) => target !== null && studentsPathRest(target) !== null)) {
+    throw new RequestFailure("Designs of students can only be read", 403);
+  }
 }
 
 function sharedProjectsDirectory(request?: Request) {
@@ -503,8 +539,15 @@ export async function GET(request: Request) {
   try {
     await ensureSharedRoot(root);
     const requestUrl = new URL(request.url);
-    const folder = await resolveFolder(root, requestUrl.searchParams.get("path"));
-    const folderPath = folderKey(root, folder);
+    // A teacher's path that starts with ".users" reads in the students' folder, and only there (Discussion #2536).
+    const teacher = isTeacher(request);
+    const studentsRest = teacher ? studentsPathRest(requestUrl.searchParams.get("path")) : null;
+    const studentsRoot = path.join(sharedProjectsDirectory() ?? root, STUDENTS_FOLDER);
+    const readRoot = studentsRest === null ? root : studentsRoot;
+    const folder = await resolveFolder(readRoot, studentsRest ?? requestUrl.searchParams.get("path"));
+    const folderPath = studentsRest === null
+      ? folderKey(root, folder)
+      : [STUDENTS_FOLDER, folderKey(studentsRoot, folder)].filter(Boolean).join("/");
     // Eine Suche geht ueber den ganzen Speicher, nicht ueber einen Ordner -
     // `path` spielt dabei keine Rolle.
     const searchTerm = requestUrl.searchParams.get("search")?.trim();
@@ -566,13 +609,19 @@ export async function GET(request: Request) {
     const folders = await Promise.all(entries
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
       .map(async (entry) => ({ name: entry.name, ...(await folderContentsCount(path.join(folder, entry.name))) })));
+    const store = await storeDesigns(root);
+    // At the top of a teacher's own folder, the students' folder comes first.
+    const studentsFolder = teacher && folderPath === "" ? [{ name: STUDENTS_FOLDER, ...(await folderContentsCount(studentsRoot)) }] : [];
     return NextResponse.json(
       {
         enabled: true,
         path: folderPath,
+        ...(teacher ? { teacher: true } : {}),
+        ...(studentsRest === null ? {} : { readOnly: true }),
         // Every design in the store, not only this folder's: the number on the start page's tab.
-        total: (await storeDesigns(root)).designs.length,
-        folders: folders.sort((a, b) => sharedNameOrder(a.name, b.name)),
+        total: store.designs.length,
+        folders: [...studentsFolder, ...folders.sort((a, b) => sharedNameOrder(a.name, b.name))],
+        allFolders: store.allFolders,
         projects: projects.filter((entry): entry is SharedProjectFile => Boolean(entry)).sort(sharedProjectOrder),
       },
       { headers: { "Cache-Control": "no-store" } },
@@ -658,6 +707,7 @@ async function searchStore(root: string, term: string) {
 async function storeDesigns(root: string) {
   const designs: Array<{ folder: string; fileName: string }> = [];
   const emptyFolders: string[] = [];
+  const allFolders: string[] = [];
   let truncated = false;
   let visited = 0;
   const walk = async (folder: string, depth: number): Promise<void> => {
@@ -667,16 +717,23 @@ async function storeDesigns(root: string) {
     }
     visited += 1;
     const entries = (await fs.readdir(folder, { withFileTypes: true }).catch(() => [])).filter((entry) => !entry.name.startsWith("."));
-    if (depth > 0 && entries.length === 0) emptyFolders.push(folderKey(root, folder));
+    if (depth > 0) {
+      const key = folderKey(root, folder);
+      allFolders.push(key);
+      if (entries.length === 0) emptyFolders.push(key);
+    }
+    const subfolders = entries
+      .filter((entry) => entry.isDirectory() && !(depth === 0 && entry.name === CUSTOM_SHAPES_FOLDER))
+      .sort((a, b) => sharedNameOrder(a.name, b.name));
     for (const entry of entries) {
-      // The custom shapes keep their own folder in the store; they are shapes, not designs.
-      if (entry.isDirectory() && depth === 0 && entry.name === CUSTOM_SHAPES_FOLDER) continue;
-      if (entry.isDirectory()) await walk(path.join(folder, entry.name), depth + 1);
-      else if (entry.isFile() && /\.(lyl|skf)$/i.test(entry.name)) designs.push({ folder, fileName: entry.name });
+      if (entry.isFile() && /\.(lyl|skf)$/i.test(entry.name)) designs.push({ folder, fileName: entry.name });
+    }
+    for (const entry of subfolders) {
+      await walk(path.join(folder, entry.name), depth + 1);
     }
   };
   await walk(root, 0);
-  return { designs, emptyFolders, truncated };
+  return { designs, emptyFolders, allFolders, truncated };
 }
 
 /** Every design with the folder it is in, and the folders with nothing in them, for "Download all". */
@@ -739,6 +796,36 @@ async function renameFolder(root: string, folder: string, name: string) {
   await fs.rename(folder, target).catch(diskFailure(new RequestFailure("The folder could not be renamed", 500)));
   return NextResponse.json(
     { renamed: true, from: folderKey(root, folder), path: folderKey(root, target) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/**
+ * Moving a folder into another folder (Discussion #2641). Designs, pictures
+ * and descriptions live inside the directory and travel with it.
+ */
+async function moveFolder(root: string, folder: string, requestedTarget: string) {
+  if (folder === root) throw new RequestFailure("The store folder itself cannot be moved", 400);
+  if (isCustomShapesFolder(root, folder)) throw new RequestFailure("The custom shapes folder cannot be moved", 400);
+  const target = await resolveFolder(root, requestedTarget);
+  if (target === folder || target.startsWith(folder + path.sep)) {
+    throw new RequestFailure("A folder cannot be moved into itself", 400);
+  }
+  if (path.dirname(folder) === target) {
+    throw new RequestFailure("That folder is already in this folder", 409);
+  }
+  const name = path.basename(folder);
+  const destination = path.join(target, name);
+  const existing = await fs.readdir(target).catch(diskFailure(new RequestFailure("The folder could not be moved", 500)));
+  if (
+    existing.some((entry) => entry.toLowerCase() === name.toLowerCase())
+    || await fs.stat(destination).then(() => true, () => false)
+  ) {
+    throw new RequestFailure("A folder of that name is already there", 409);
+  }
+  await fs.rename(folder, destination).catch(diskFailure(new RequestFailure("The folder could not be moved", 500)));
+  return NextResponse.json(
+    { moved: true, from: folderKey(root, folder), path: folderKey(root, destination) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -1144,6 +1231,7 @@ export async function DELETE(request: Request) {
   try {
     await ensureSharedRoot(root);
     const requestUrl = new URL(request.url);
+    refuseWritesToStudents(request, requestUrl);
     const folder = await resolveFolder(root, requestUrl.searchParams.get("path"));
     if (requestUrl.searchParams.get("deleteFolder") === "1") {
       return await deleteFolder(root, folder, requestUrl.searchParams.get("recursive") === "1");
@@ -1202,6 +1290,7 @@ export async function POST(request: Request) {
   try {
     await ensureSharedRoot(root);
     const requestUrl = new URL(request.url);
+    refuseWritesToStudents(request, requestUrl);
     const folder = await resolveFolder(root, requestUrl.searchParams.get("path"));
     const folderPath = folderKey(root, folder);
 
@@ -1212,6 +1301,8 @@ export async function POST(request: Request) {
     if (newFolder) return await createFolder(root, folder, newFolder);
     const renameTo = requestUrl.searchParams.get("renameTo");
     if (renameTo) return await renameFolder(root, folder, renameTo);
+    const moveFolderTo = requestUrl.searchParams.get("moveFolderTo");
+    if (moveFolderTo !== null) return await moveFolder(root, folder, moveFolderTo);
     const moveTo = requestUrl.searchParams.get("moveTo");
     if (moveTo !== null) return await moveProject(root, folder, moveTo, request);
     const copyTo = requestUrl.searchParams.get("copyTo");

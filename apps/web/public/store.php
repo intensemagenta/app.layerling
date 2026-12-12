@@ -176,6 +176,15 @@ function authenticated_user_folder(): ?string
         return null;
     }
 
+    return user_folder_name($identity);
+}
+
+/** The folder a signed-in name gets, or null for an empty one. The Node route makes the same name. */
+function user_folder_name(string $identity): ?string
+{
+    if (trim($identity) === '') {
+        return null;
+    }
     // Byte by byte on purpose, and the same folder as the Node route picks: Node reads a header one character per
     // byte, so an umlaut sent as two bytes is two underscores there as well, and no byte past ASCII lower-cases
     // into a letter on either side. Matching whole characters here would give another folder than Node's, and
@@ -184,6 +193,45 @@ function authenticated_user_folder(): ?string
     $safe = preg_replace('/[^a-z0-9_.-]/', '_', $safe);
     $safe = trim($safe, '._-');
     return $safe !== '' ? $safe : null;
+}
+
+/** Where each signed-in user's own folder lies; to a teacher it is the read-only folder of the students. */
+const STUDENTS_FOLDER = '.users';
+
+/**
+ * Whether the signed-in user is named in LAYERLING_TEACHERS (Discussion #2536), separated by commas. Compared by
+ * folder name, the one authenticated_user_folder gave: a second look at the header could be fooled where the
+ * first one is not (REMOTE_USER of the web server wins over a header sent by the browser).
+ */
+function is_teacher(): bool
+{
+    $me = authenticated_user_folder();
+    if ($me === null) {
+        return false;
+    }
+    $teachers = getenv('LAYERLING_TEACHERS');
+    if (!is_string($teachers) || trim($teachers) === '') {
+        $teachers = $_ENV['LAYERLING_TEACHERS'] ?? $_SERVER['LAYERLING_TEACHERS'] ?? '';
+    }
+    if (!is_string($teachers)) {
+        return false;
+    }
+    foreach (explode(',', $teachers) as $name) {
+        if (user_folder_name($name) === $me) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The rest of a path that goes into the students' folder (".users/anna" gives "anna"), or null when it does not. */
+function students_path_rest(string $requested): ?string
+{
+    $segments = explode('/', trim(trim(str_replace(chr(92), '/', $requested)), '/'));
+    if (trim($segments[0]) !== STUDENTS_FOLDER) {
+        return null;
+    }
+    return implode('/', array_slice($segments, 1));
 }
 
 /** The folder LAYERLING_SHARED_PROJECTS_DIR names, the setting the Node route reads too, or null without one. */
@@ -1041,36 +1089,46 @@ function store_designs(string $root): array
 {
     $designs = [];
     $emptyFolders = [];
+    $allFolders = [];
     $truncated = false;
     $visited = 0;
 
-    $walk = static function (string $folder, int $depth) use (&$walk, $root, &$designs, &$emptyFolders, &$truncated, &$visited): void {
+    $walk = static function (string $folder, int $depth) use (&$walk, $root, &$designs, &$emptyFolders, &$allFolders, &$truncated, &$visited): void {
         if ($depth > SEARCH_DEPTH_LIMIT || $visited >= SEARCH_FOLDER_LIMIT) {
             $truncated = true;
             return;
         }
         $visited++;
         $entries = array_values(array_filter(scandir($folder) ?: [], static fn(string $entry): bool => $entry[0] !== '.'));
-        if ($depth > 0 && $entries === []) {
-            $emptyFolders[] = folder_key($root, $folder);
+        if ($depth > 0) {
+            $key = folder_key($root, $folder);
+            $allFolders[] = $key;
+            if ($entries === []) {
+                $emptyFolders[] = $key;
+            }
         }
+        $subfolders = [];
         foreach ($entries as $entry) {
             $full = $folder . DIRECTORY_SEPARATOR . $entry;
             if (is_dir($full) && !is_link($full)) {
                 if ($depth === 0 && $entry === 'Custom shapes') {
                     continue;
                 }
-                $walk($full, $depth + 1);
+                $subfolders[] = $entry;
                 continue;
             }
             if (preg_match('/\.(lyl|skf)$/i', $entry)) {
                 $designs[] = ['folder' => $folder, 'entry' => $entry];
             }
         }
+        usort($subfolders, 'compare_names');
+        foreach ($subfolders as $entry) {
+            $walk($folder . DIRECTORY_SEPARATOR . $entry, $depth + 1);
+        }
     };
 
     $walk($root, 0);
-    return ['designs' => $designs, 'emptyFolders' => $emptyFolders, 'truncated' => $truncated];
+    return ['designs' => $designs, 'emptyFolders' => $emptyFolders, 'allFolders' => $allFolders, 'truncated' => $truncated];
 }
 
 /** What "Back up all" on the start page's server tab packs: every design with its folder, and the empty folders. */
@@ -1095,11 +1153,15 @@ function handle_all_designs(string $root): void
     ]);
 }
 
-function handle_list(string $root, string $folder): void
+function handle_list(string $root, string $folder, ?string $studentsRoot = null): void
 {
     $projects = [];
     $folders = [];
     $thumbnailListings = [];
+    // In the students' folder the path says so, so that a picture or the design is asked for there again.
+    $shownPath = $studentsRoot === null
+        ? folder_key($root, $folder)
+        : implode('/', array_filter([STUDENTS_FOLDER, folder_key($studentsRoot, $folder)], static fn(string $part): bool => $part !== ''));
     foreach (scandir($folder) ?: [] as $entry) {
         if ($entry === '.' || $entry === '..' || $entry[0] === '.') {
             continue;
@@ -1117,17 +1179,35 @@ function handle_list(string $root, string $folder): void
             continue;
         }
         $hasThumbnail = find_thumbnail($folder, $entry, $stat, $thumbnailListings) !== null;
-        $projects[] = with_description(project_record($entry, $stat, $hasThumbnail, folder_key($root, $folder)), read_description($folder, $entry, $stat, $thumbnailListings));
+        $projects[] = with_description(project_record($entry, $stat, $hasThumbnail, $shownPath), read_description($folder, $entry, $stat, $thumbnailListings));
     }
     usort($projects, static fn(array $a, array $b): int => ($b['updatedAt'] <=> $a['updatedAt']) ?: compare_names($a['fileName'], $b['fileName']));
     usort($folders, static fn(array $a, array $b): int => compare_names($a['name'], $b['name']));
-    send_json([
-        'enabled'  => true,
-        'path'     => folder_key($root, $folder),
+    $store = store_designs($root);
+    $teacher = is_teacher();
+    // At the top of a teacher's own folder, the students' folder comes first (Discussion #2536).
+    if ($teacher && $shownPath === '') {
+        $students = realpath(store_base_path() . DIRECTORY_SEPARATOR . STUDENTS_FOLDER);
+        if ($students !== false && is_dir($students)) {
+            array_unshift($folders, ['name' => STUDENTS_FOLDER] + folder_contents_count($students));
+        }
+    }
+    $listing = [
+        'enabled'    => true,
+        'path'       => $shownPath,
+    ];
+    if ($teacher) {
+        $listing['teacher'] = true;
+    }
+    if ($studentsRoot !== null) {
+        $listing['readOnly'] = true;
+    }
+    send_json($listing + [
         // Every design in the store, not only this folder's: the number on the start page's tab.
-        'total'    => count(store_designs($root)['designs']),
-        'folders'  => array_values($folders),
-        'projects' => array_values($projects),
+        'total'      => count($store['designs']),
+        'folders'    => array_values($folders),
+        'allFolders' => $store['allFolders'],
+        'projects'   => array_values($projects),
     ]);
 }
 
@@ -1204,6 +1284,58 @@ function handle_rename_folder(string $root, string $folder, string $name): void
         'renamed' => true,
         'from'    => folder_key($root, $folder),
         'path'    => folder_key($root, $resolved),
+    ]);
+}
+
+/**
+ * Moving a folder into another folder (Discussion #2641). Designs, pictures
+ * and descriptions live inside the directory and travel with it.
+ */
+function handle_move_folder(string $root, string $folder, string $requestedTarget): void
+{
+    if (!same_origin()) {
+        fail('Shared projects only accept same-origin changes', 403);
+    }
+    if ($folder === $root) {
+        fail('The store folder itself cannot be moved', 400);
+    }
+    // The custom shapes are found by this folder's name.
+    if (dirname($folder) === $root && basename($folder) === 'Custom shapes') {
+        fail('The custom shapes folder cannot be moved', 400);
+    }
+    $target = resolve_folder($root, $requestedTarget);
+    if ($target === $folder || strpos($target, $folder . DIRECTORY_SEPARATOR) === 0) {
+        fail('A folder cannot be moved into itself', 400);
+    }
+    if (dirname($folder) === $target) {
+        fail('That folder is already in this folder', 409);
+    }
+    $name = basename($folder);
+    $destination = $target . DIRECTORY_SEPARATOR . $name;
+    $lowerName = function_exists('mb_strtolower') ? mb_strtolower($name, 'UTF-8') : strtolower($name);
+    foreach (scandir($target) ?: [] as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        $lowerEntry = function_exists('mb_strtolower') ? mb_strtolower($entry, 'UTF-8') : strtolower($entry);
+        if ($lowerEntry === $lowerName) {
+            fail('A folder of that name is already there', 409);
+        }
+    }
+    if (is_dir($destination) || regular_file_stat($destination) !== null) {
+        fail('A folder of that name is already there', 409);
+    }
+    if (!@rename($folder, $destination)) {
+        fail('The folder could not be moved', 500);
+    }
+    $resolved = realpath($destination);
+    if ($resolved === false) {
+        fail('The folder vanished right after it was moved', 500);
+    }
+    send_json([
+        'moved' => true,
+        'from'  => folder_key($root, $folder),
+        'path'  => folder_key($root, $resolved),
     ]);
 }
 
@@ -2044,10 +2176,37 @@ if (!is_writable($root)) {
 
 ensure_store_guard($root);
 
+// A teacher reads the students' designs (Discussion #2536): a path that starts with ".users" goes into that folder,
+// for reading only. Their files stay as the students left them, so a write there gets a sentence of its own instead
+// of "That folder name is not allowed". For everyone else such a path is refused below, as before.
+$studentsRoot = null;
+$studentsRest = null;
+if (is_teacher()) {
+    $studentsRest = students_path_rest((string) ($_GET['path'] ?? ''));
+    // A design or a folder moved there (moveTo, moveFolderTo) would be a write into it too.
+    $movedInto = false;
+    foreach (['moveTo', 'moveFolderTo'] as $key) {
+        if (isset($_GET[$key]) && students_path_rest((string) $_GET[$key]) !== null) {
+            $movedInto = true;
+        }
+    }
+    if ($method !== 'GET' && ($studentsRest !== null || $movedInto)) {
+        fail('Designs of students can only be read', 403);
+    }
+    if ($studentsRest !== null) {
+        $studentsRoot = realpath(store_base_path() . DIRECTORY_SEPARATOR . STUDENTS_FOLDER);
+        if ($studentsRoot === false) {
+            fail('That folder is not on the server', 404);
+        }
+    }
+}
+
 // Everything below works inside one folder of the store. Which one comes from
 // the request and is resolved once, here, so no handler ever builds a path of
 // its own from something the browser sent.
-$folder = resolve_folder($root, (string) ($_GET['path'] ?? ''));
+$folder = $studentsRoot !== null && $studentsRest !== null
+    ? resolve_folder($studentsRoot, $studentsRest)
+    : resolve_folder($root, (string) ($_GET['path'] ?? ''));
 
 switch ($method) {
     case 'GET':
@@ -2068,7 +2227,7 @@ switch ($method) {
         if ($requested !== null && $requested !== '') {
             handle_download($root, $folder, (string) $requested);
         }
-        handle_list($root, $folder);
+        handle_list($root, $folder, $studentsRoot);
         break;
     case 'POST':
         $newFolder = $_GET['folder'] ?? null;
@@ -2079,8 +2238,11 @@ switch ($method) {
         if ($renameTo !== null && $renameTo !== '') {
             handle_rename_folder($root, $folder, (string) $renameTo);
         }
-        // An empty moveTo is the store's own root, so the key has to be asked
+        // An empty moveFolderTo or moveTo is the store's own root, so the key has to be asked
         // for by presence, not by value.
+        if (isset($_GET['moveFolderTo'])) {
+            handle_move_folder($root, $folder, (string) $_GET['moveFolderTo']);
+        }
         if (isset($_GET['moveTo'])) {
             handle_move($root, $folder, (string) $_GET['moveTo']);
         }
