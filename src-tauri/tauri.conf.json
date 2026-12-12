@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "layerling",
+  "version": "../package.json",
+  "identifier": "app.layerling.desktop",
+  "build": {
+    "beforeBuildCommand": "npm run export",
+    "frontendDist": "../apps/web/.next-export"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "category": "public.app-category.graphics-design",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "lyl",
+          "skf"
+        ],
+        "name": "layerling design",
+        "description": "layerling design",
+        "role": "Editor",
+        "rank": "Owner",
+        "mimeType": "application/vnd.layerling.project+zip",
+        "exportedType": {
+          "identifier": "app.layerling.design",
+          "conformsTo": [
+            "public.data",
+            "public.zip-archive"
+          ]
+        }
+      }
+    ]
+  }
+}
